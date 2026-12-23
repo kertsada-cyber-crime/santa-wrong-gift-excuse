@@ -7,6 +7,7 @@ only, deterministic: every run writes the exact same bytes.
 
 import os
 
+# The em dash (\u2014) is part of the line itself; keep it exactly as is.
 LINE = "Ho ho ho, I checked my list twice \u2014 turns out I checked the wrong list twice, and the other you got a train set."
 
 
@@ -15,6 +16,9 @@ def main() -> None:
     assert 1 <= len(LINE) <= 200, "line must be 1-200 characters"
     assert LINE.strip(), "line must not be only white space"
     assert "\n" not in LINE, "line must be a single line"
+    # Light check: no leading/trailing whitespace, so the written
+    # bytes are exactly the line and nothing else.
+    assert LINE == LINE.strip(), "line must not have leading/trailing whitespace"
     path = "/output/entry.txt"
     try:
         os.makedirs("/output", exist_ok=True)
