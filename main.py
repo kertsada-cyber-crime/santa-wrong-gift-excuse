@@ -1,35 +1,52 @@
-"""Santa's Funniest Excuse for the Wrong Gift.
+"""One-line excuse from Santa for a mix-up under the tree.
 
-One funny, original line in English: Santa's excuse for delivering
-the wrong gift, written to /output/entry.txt. Python standard library
-only, deterministic: every run writes the exact same bytes.
+This tiny script puts a single English joke on disk at
+/output/entry.txt. It relies on the standard library alone and
+always produces the same file contents, run after run.
 """
 
-import os
+from pathlib import Path
 
-# The em dash (\u2014) is part of the line itself; keep it exactly as is.
-LINE = "Ho ho ho, I checked my list twice \u2014 turns out I checked the wrong list twice, and the other you got a train set."
+# Keep the long dash (U+2014) in the joke exactly as written;
+# it is part of the punchline, not decoration.
+LINE = "Ho ho ho, I checked my list twice — turns out I checked the wrong list twice, and the other you got a train set."
+assert len(LINE) == 112, "excuse must stay 112 characters long"
+
+MAX_CHARS = 200
+PRIMARY_FOLDER = Path("/output")
+ENTRY_NAME = "entry.txt"
+
+
+def validate_line(text: str) -> str:
+    """Confirm a candidate joke is one clean line of sensible length."""
+    if "\n" in text or "\r" in text:
+        raise ValueError("excuse must fit on one line")
+    cleaned = text.strip()
+    if not cleaned:
+        raise ValueError("excuse must contain visible characters")
+    if text != cleaned:
+        raise ValueError("excuse must not start or end with blank space")
+    if len(text) > MAX_CHARS:
+        raise ValueError("excuse must stay within 200 characters")
+    return text
+
+
+def write_line(text: str, folder: Path) -> Path:
+    """Store the joke in entry.txt inside folder, creating it first."""
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / ENTRY_NAME
+    target.write_text(text, encoding="utf-8")
+    return target
 
 
 def main() -> None:
-    # Gate: UTF-8 text of 1 to 200 characters, not only white space.
-    assert 1 <= len(LINE) <= 200, "line must be 1-200 characters"
-    assert LINE.strip(), "line must not be only white space"
-    assert "\n" not in LINE, "line must be a single line"
-    # Light check: no leading/trailing whitespace, so the written
-    # bytes are exactly the line and nothing else.
-    assert LINE == LINE.strip(), "line must not have leading/trailing whitespace"
-    path = "/output/entry.txt"
+    checked = validate_line(LINE)
     try:
-        os.makedirs("/output", exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(LINE)
+        saved = write_line(checked, PRIMARY_FOLDER)
     except OSError:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output", "entry.txt")
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(LINE)
-    print(f"Wrote {len(LINE)} characters to {path}")
+        fallback_folder = Path(__file__).resolve().parent / "output"
+        saved = write_line(checked, fallback_folder)
+    print(f"Saved {len(checked)} characters to {saved}")
 
 
 if __name__ == "__main__":
